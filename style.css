@@ -45,7 +45,9 @@ input{width:100%;min-height:52px;border:var(--line);border-radius:14px;backgroun
 .pick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:4px 0 14px}
 .pick button{padding:2px;min-height:44px;border-radius:10px;box-shadow:none;aspect-ratio:auto}
 .pick .sel{background:var(--yellow)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px;align-items:center}
+.seg p{grid-column:span 3;text-align:center;color:#fff;font-size:15px;line-height:1.1}.seg b{display:block;font-weight:400;font-size:24px}
+.seg button{padding:4px;min-height:44px;font-size:19px}
 .seg button{box-shadow:none}.seg .sel{background:var(--ink);color:#fff}
 .foot{margin-top:auto;display:grid;gap:10px}
 

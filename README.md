@@ -5,6 +5,6 @@
 빌드 과정이 없는 정적 페이지다. 이 폴더를 아무 웹 서버로 열면 된다.
 
 - `lang.js` 한국어와 영어 전환. 화면 글자는 `T(한국어, 영어)`로 쓴다
-- `games.js` 미니게임 8개, `main.js` 방 진행과 화면, `net.js` 실시간 연결, `art.js` 그림, `sound.js` 소리
+- `games.js`, `games2.js`, `games3.js` 미니게임 32개, `main.js` 방 진행과 화면, `net.js` 실시간 연결, `art.js` 그림, `sound.js` 소리
 - `qrcode.js` 는 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT)
 - 실시간 연결은 공개 MQTT 중계 서버(EMQX, HiveMQ)를 쓴다. 누구나 볼 수 있는 채널이니 본명 대신 별명을 쓴다.

@@ -23,7 +23,15 @@ const roundNo = () => T(`${S.round + 1} / ${S.order.length}판`, `Round ${S.roun
 const mine = () => S?.players.find(p => p.id === me.id);
 
 // ---------- 방장 ----------
-const fresh = () => ({ epoch: 1, host: me.id, phase: 'lobby', len: 5, match: 1, round: 0, order: [], seed: 0, players: [], in: [], live: {}, fin: {}, gain: {} });
+const lastLen = () => { const n = +store(LS, 'bsh-len'); return Number.isInteger(n) && n >= 1 && n <= GAMES.length ? n : 10; };
+const setLen = n => { S.len = Math.max(1, Math.min(GAMES.length, n)); store(LS, 'bsh-len', S.len); push(true); render(); };
+// 32개를 섞어 뽑되, 이 폰에서 최근에 나온 게임은 뒤로 미룬다. 한 번 모일 때 같은 게임은 두 번 나오지 않는다.
+const draw = n => {
+  let past = []; try { past = JSON.parse(store(LS, 'bsh-past')) || []; } catch {} if (!Array.isArray(past)) past = []; past = past.filter(i => GAMES[i]);
+  const fresh = shuffle([...GAMES.keys()].filter(i => !past.includes(i))), pick = shuffle([...fresh, ...past].slice(0, n));
+  store(LS, 'bsh-past', JSON.stringify([...past.filter(i => !pick.includes(i)), ...pick].slice(-GAMES.length + 8))); return pick;
+};
+const fresh = () => ({ epoch: 1, host: me.id, phase: 'lobby', len: lastLen(), match: 1, round: 0, order: [], seed: 0, players: [], in: [], live: {}, fin: {}, gain: {} });
 const push = force => {
   if (!host || solo || !net) return; const t = now();
   if (!force && t - sentAt < 250) { dirty = true; return; }
@@ -52,7 +60,7 @@ const takeStatus = u => { // 참가자 한 명의 현재 상태를 반영
   if (changed) { push(); render(); }
 };
 const beginMatch = () => {
-  S.match++; S.round = 0; S.order = shuffle([...GAMES.keys()]).slice(0, S.len); S.players = S.players.filter(p => p.on); S.players.forEach(p => p.pts = 0); beginRound();
+  S.match++; S.round = 0; S.order = draw(S.len); S.players = S.players.filter(p => p.on); S.players.forEach(p => p.pts = 0); beginRound();
 };
 const beginRound = () => { S.seed = Math.floor(Math.random() * 2 ** 31); S.live = {}; S.fin = {}; S.gain = {}; S.in = S.players.filter(p => p.on).map(p => p.id); bots = Object.fromEntries(S.players.filter(p => p.bot).map(p => [p.id, .5 + Math.random() * .7])); setPhase('play'); };
 const settle = () => {
@@ -90,7 +98,7 @@ const takeOver = () => {
 // ---------- 참가자 ----------
 const validState = s => s && typeof s === 'object' && Array.isArray(s.players) && s.players.length <= MAX && s.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.ch) && p.ch >= 0 && p.ch < 8 && Number.isFinite(p.pts))
   && ['lobby', 'play', 'result', 'final'].includes(s.phase) && Array.isArray(s.order) && s.order.every(i => GAMES[i]) && (s.phase === 'lobby' || Number.isInteger(s.round) && s.order[s.round] !== undefined) && Array.isArray(s.in) && Number.isInteger(s.epoch) && Number.isInteger(s.match) && Number.isFinite(s.seed) && Number.isFinite(s.el)
-  && ['live', 'fin', 'gain'].every(k => s[k] && typeof s[k] === 'object' && Object.values(s[k]).every(Number.isFinite)) && [3, 5, 8].includes(s.len) && typeof s.host === 'string';
+  && ['live', 'fin', 'gain'].every(k => s[k] && typeof s[k] === 'object' && Object.values(s[k]).every(Number.isFinite)) && Number.isInteger(s.len) && s.len >= 1 && s.len <= GAMES.length && typeof s.host === 'string';
 const heard = m => {
   if (m.t === 'state') {
     const s = m.S; if (!validState(s)) return;
@@ -151,6 +159,7 @@ const homeView = () => { if (PREVIEW) return `<header class="home">${ROOF}<h1>${
 <form class="form" id="home"><label for="name">${T('이웃들이 부를 이름', 'Your nickname')}<input id="name" maxlength="10" autocomplete="off" value="${esc(me.name)}" placeholder="${T('열 글자까지', 'Up to 10 letters')}"></label>
 ${invited ? `<button class="main" data-do="invited">${T(`${c} 방에 들어가기`, `Join room ${c}`)}</button><button type="button" data-do="create">${T('새 방 만들기', 'Create a new room')}</button>` : `<button type="button" class="main" data-do="create">${T('방 만들기', 'Create a room')}</button><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="${T('방 코드', 'Room code')}" placeholder="${T('방 코드', 'Code')}"><button data-do="join">${T('들어가기', 'Join')}</button></div>`}
 <button type="button" class="plain" data-do="solo">${T('혼자 연습하기', 'Practice alone')}</button></form>`; };
+const mins = () => Math.max(1, Math.round(S.len * 26 / 60));
 const lobbyView = () => {
   const on = S.players.filter(p => p.on).length, qr = qrcode(0, 'M'); qr.addData(location.href.split('#')[0] + '#' + code); qr.make();
   const n = qr.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
@@ -159,7 +168,7 @@ const lobbyView = () => {
 <ul class="people">${Array.from({ length: MAX }, (_, i) => { const p = S.players[i]; return p ? `<li class="${p.on ? '' : 'off'}"><i style="background:${TINT[(p.ch + 3) % 8]}">${whoSvg(p.ch)}</i><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span>${p.id === S.host ? T(' (방장)', ' (host)') : ''}</li>` : `<li class="none"><i></i>${T('빈집', 'Empty')}</li>`; }).join('')}</ul>
 <div class="pick" role="group" aria-label="${T('내 캐릭터 고르기', 'Pick your character')}">${NAMES().map((nm, i) => `<button data-ch="${i}" class="${mine()?.ch === i ? 'sel' : ''}" aria-label="${nm}" ${S.players.some(p => p.ch === i && p.id !== me.id) ? 'disabled' : ''}>${whoSvg(i)}</button>`).join('')}</div>
 <div class="foot"><button data-do="share">${T('초대 링크 보내기', 'Send invite link')}</button>
-${host ? `<div class="seg" role="group" aria-label="${T('몇 판', 'Rounds')}">${[3, 5, 8].map(n => `<button data-len="${n}" class="${S.len === n ? 'sel' : ''}">${T(`${n}판`, `${n} rounds`)}</button>`).join('')}</div><button class="main" data-do="start" ${on < 2 ? 'disabled' : ''}>${on < 2 ? T('한 명만 더 오면 시작', 'Need one more player') : T(`${on}명이서 시작`, `Start with ${on}`)}</button>` : `<p class="note">${T(`${S.len}판 승부. 방장이 시작하면 바로 시작돼요.`, `${S.len} rounds. It begins as soon as the host starts.`)}</p>`}
+${host ? `<div class="seg" role="group" aria-label="${T('몇 판', 'Rounds')}"><button data-step="-1" aria-label="${T('한 판 줄이기', 'One fewer')}" ${S.len <= 1 ? 'disabled' : ''}>−</button><p><b>${T(`${S.len}판`, S.len === 1 ? '1 round' : `${S.len} rounds`)}</b> ${T(`약 ${mins()}분`, `about ${mins()} min`)}</p><button data-step="1" aria-label="${T('한 판 늘리기', 'One more')}" ${S.len >= GAMES.length ? 'disabled' : ''}>+</button>${[5, 8, 10, 12, 16].map(n => `<button data-len="${n}" class="${S.len === n ? 'sel' : ''}">${n}</button>`).join('')}</div><button class="main" data-do="start" ${on < 2 ? 'disabled' : ''}>${on < 2 ? T('한 명만 더 오면 시작', 'Need one more player') : T(`${on}명이서 시작`, `Start with ${on}`)}</button>` : `<p class="note">${T(`${S.len}판 승부. 방장이 시작하면 바로 시작돼요.`, `${S.len} rounds. It begins as soon as the host starts.`)}</p>`}
 ${net?.up ? '' : `<p class="note">${T('연결하는 중… 오래 걸리면 다른 와이파이나 데이터로 바꿔 보세요.', 'Connecting… If this takes long, try other Wi-Fi or mobile data.')}</p>`}<button class="plain" data-do="leave">${T('나가기', 'Leave')}</button></div>`;
 };
 const ranked = (a, f) => { const s = [...a].sort((x, y) => f(y) - f(x)); return s.map(p => [1 + s.filter(q => f(q) > f(p)).length, p]); };
@@ -213,6 +222,7 @@ const startRound = () => {
       pos(e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(root.getScreenCTM().inverse()); return [p.x, p.y]; } };
     root.addEventListener('pointerdown', e => { try { root.setPointerCapture(e.pointerId); } catch {} });
     root.addEventListener('contextmenu', e => e.preventDefault());
+    if (window.TEST) window.G = g;
     G.start(g); drawRace();
     const step = () => {
       if (r.over) return; const t = g.t(), dt = Math.min(.05, t - prev); prev = t;
@@ -229,7 +239,8 @@ app.addEventListener('submit', e => { e.preventDefault(); const c = location.has
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; Sound.fx.tap();
   if (b.dataset.ch) { me.ch = +b.dataset.ch; me.pickAt = now(); store(LS, 'bsh-ch', me.ch); tell(); return; }
-  if (b.dataset.len) { S.len = +b.dataset.len; push(true); return render(); }
+  if (b.dataset.len) return setLen(+b.dataset.len);
+  if (b.dataset.step) return setLen(S.len + +b.dataset.step);
   ({ create, solo: practice, leave, share, start: () => host && S.players.filter(p => p.on).length > 1 && beginMatch(), again: () => beginMatch(), lobby: () => { S.players = S.players.filter(p => p.on); setPhase('lobby'); } })[b.dataset.do]?.();
 });
 addEventListener('hashchange', () => { if (!net && !S) { drawn = ''; render(); } });

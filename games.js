@@ -1,6 +1,8 @@
-// 미니게임 8개. 모두 360x520 좌표의 SVG 위에서 돌아간다.
+// 첫 미니게임 8개와 공용 도구(KIT). 나머지는 games2.js, games3.js 가 GAMES 에 더한다.
+// 모두 360x520 좌표의 SVG 위에서 돌아간다.
 // start(g): g.root(SVG), g.rng(모두에게 같은 난수), g.score(값), g.loop(fn(초, 간격)), g.at(초, fn), g.fx, g.pos(event)
 // 점수는 항상 "지금까지의 총점"이다. bot은 연습 상대가 낼 만한 점수.
+const KIT = {};
 const GAMES = (() => {
 const X = 180, NS = 'http://www.w3.org/2000/svg';
 const el = (g, html, parent) => { const n = document.createElementNS(NS, 'g'); n.innerHTML = html; (parent || g.root).append(n); return n; };
@@ -14,6 +16,12 @@ const pop = (g, x, y, s, good = true) => {
 };
 const bg = (g, a) => el(g, a);
 const down = (g, fn) => g.root.addEventListener('pointerdown', e => { e.preventDefault(); if (g.live()) fn(g.pos(e), e); });
+
+const up = (g, fn) => ['pointerup', 'pointercancel'].forEach(k => g.root.addEventListener(k, e => { if (g.live()) fn(g.pos(e)); }));
+const drag = (g, fn) => g.root.addEventListener('pointermove', e => { if (g.live()) fn(g.pos(e)); });
+const swap = (arr, rng) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const hit = (p, x, y, w, h) => p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h;
+Object.assign(KIT, { el, put, txt, pop, bg, down, up, drag, swap, hit });
 
 const TRASH = [
   [0, `<path d="M-34-20h68v44h-68z" fill="#c98d50" ${S3}/><path d="M-34-20l12-14h68l-12 14zM34-20l12-14v44l-12 14z" fill="#e2ad70" ${S3}/><path d="M-6-20h12v16H-6z" fill="#f6e2b0"/>`],
