@@ -32,4 +32,5 @@ const Sound = (() => {
     toggle() { on = !on; try { localStorage.setItem('bsh-mute', on ? '0' : '1'); } catch {} return on; }
   };
 })();
-const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+let hush = false; // 시범 중에는 진동 없음
+const buzz = ms => { if (hush) return; try { navigator.vibrate?.(ms); } catch {} };

@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = (a, k, v) => { try { if (v === undefined) return a().getItem(k); a().setItem(k, v); } catch { return null; } };
 const LS = () => localStorage, SS = () => sessionStorage;
-const MAX = 8, INTRO = 3.6, SHOW = 7000, GONE = 9000, POINTS = [10, 7, 5, 4, 3, 2, 1, 1];
+const MAX = 8, INTRO = 10, SHOW = 7000, GONE = 9000, POINTS = [10, 7, 5, 4, 3, 2, 1, 1];
 const LETTERS = 'ABCDEFGHJKMNPRSTUVWXYZ', okCode = c => new RegExp(`^[${LETTERS}]{4}$`).test(c);
 const now = () => Date.now();
 
@@ -159,7 +159,7 @@ const homeView = () => { if (PREVIEW) return `<header class="home">${ROOF}<h1>${
 <form class="form" id="home"><label for="name">${T('이웃들이 부를 이름', 'Your nickname')}<input id="name" maxlength="10" autocomplete="off" value="${esc(me.name)}" placeholder="${T('열 글자까지', 'Up to 10 letters')}"></label>
 ${invited ? `<button class="main" data-do="invited">${T(`${c} 방에 들어가기`, `Join room ${c}`)}</button><button type="button" data-do="create">${T('새 방 만들기', 'Create a new room')}</button>` : `<button type="button" class="main" data-do="create">${T('방 만들기', 'Create a room')}</button><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="${T('방 코드', 'Room code')}" placeholder="${T('방 코드', 'Code')}"><button data-do="join">${T('들어가기', 'Join')}</button></div>`}
 <button type="button" class="plain" data-do="solo">${T('혼자 연습하기', 'Practice alone')}</button></form>`; };
-const mins = () => Math.max(1, Math.round(S.len * 26 / 60));
+const mins = () => Math.max(1, Math.round(S.len * 32 / 60));
 const lobbyView = () => {
   const on = S.players.filter(p => p.on).length, qr = qrcode(0, 'M'); qr.addData(location.href.split('#')[0] + '#' + code); qr.make();
   const n = qr.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
@@ -204,32 +204,46 @@ const drawRace = () => {
 };
 
 // ---------- 한 판 ----------
+// 게임 하나를 SVG 위에서 돌린다. 진짜 판과 시범이 같이 쓴다.
+const runGame = (G, root, seed, { fx, onScore, onStep, onDone }) => {
+  let loops = [], due = [], prev = 0, raf = 0, off = null, dead = false, score = 0; const t0 = performance.now();
+  const g = { root, rng: rngFrom(seed), ch: mine()?.ch ?? me.ch, t: () => (performance.now() - t0) / 1000, live: () => !dead, loop: f => loops.push(f), at: (s, f) => due.push([g.t() + s, f]), fx, done: () => onDone(), set off(f) { off = f; },
+    score(v) { if (!dead && v !== score) onScore(score = v); },
+    pos(e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(root.getScreenCTM().inverse()); return [p.x, p.y]; } };
+  G.start(g);
+  const step = () => {
+    if (dead) return; const t = g.t(), dt = Math.min(.05, t - prev); prev = t;
+    const q = due.filter(d => d[0] <= t); due = due.filter(d => d[0] > t); q.forEach(d => { if (!dead) d[1](); }); if (dead) return;
+    loops.forEach(f => f(t, dt)); onStep(t); if (!dead) raf = requestAnimationFrame(step);
+  };
+  return { g, step, stop() { dead = true; cancelAnimationFrame(raf); off?.(); } };
+};
 const startRound = () => {
-  const G = game(), k = key(), t0 = performance.now(), timers = []; let ready = false, startAt = 0, raf = 0, loops = [], due = [], prev = 0, off = null;
+  const G = game(), k = key(), t0 = performance.now(), timers = []; let ready = false, demo = null, real = null;
   Object.assign(me, { r: k, s: 0, f: false }); drawn = '';
-  const r = run = { k, over: false, stop() { r.over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); clearInterval(clock); off?.(); } };
+  const endDemo = () => { demo?.stop(); demo = null; hush = false; };
+  const r = run = { k, over: false, stop() { r.over = true; endDemo(); real?.stop(); timers.forEach(clearTimeout); clearInterval(clock); } };
   document.body.classList.add('playing');
-  app.innerHTML = `<div class="intro"><p>${roundNo()}${S.round === S.order.length - 1 ? T(' · 막판은 두 배', ' · last one counts double') : ''}</p><h2>${G.order}</h2><p><b>${G.name}</b><br>${G.how}</p><div class="n">3</div></div>`;
-  [0, 1, 2].forEach(i => timers.push(setTimeout(() => { const n = $('.intro .n'); if (n) n.textContent = 3 - i; Sound.fx.count(); }, (INTRO - 3 + i) * 1000)));
+  const [move, pilot] = DEMO[GAMES.indexOf(G)];
+  app.innerHTML = `<div class="intro"><p class="rd">${roundNo()}${S.round === S.order.length - 1 ? T(' · 막판은 두 배', ' · last one counts double') : ''}<br>${G.name}</p><h2>${G.order}</h2><div class="show"><svg id="demo" viewBox="0 0 360 520" aria-hidden="true"></svg><div class="n"></div></div><div class="how"><b>${T('시범', 'Demo')} · ${T(...MOVES[move])}</b><p>${G.how}</p></div></div>`;
+  [0, 1, 2].forEach(i => timers.push(setTimeout(() => { const n = $('.show .n'); if (n) { n.textContent = 3 - i; n.classList.add('on'); } Sound.fx.count(); }, (INTRO - 3 + i) * 1000)));
+  try { // 시범이 잘못돼도 본 게임은 시작돼야 한다
+    hush = true; const root = $('#demo'), mem = {}; let hand;
+    demo = runGame(G, root, 7, { fx() {}, onScore() {}, onDone() {}, onStep: () => { pilot(demo.g, hand, mem); hand.draw(); } }); hand = makeHand(root, demo.g.t); demo.step();
+  } catch (e) { console.error('demo', e); endDemo(); }
   const finish = () => { if (r.over) return; me.f = true; r.stop(); Sound.stop(); Sound.fx.end(); document.body.classList.remove('playing'); app.innerHTML = `<div class="intro"><h2>${T('그만!', 'Stop!')}</h2><div class="hero">${whoSvg(mine()?.ch ?? me.ch, 'win')}</div><p>${G.unit(me.s)}<br>${T('다른 이웃을 기다리는 중…', 'Waiting for the others…')}</p></div>`; drawn = ''; tell(); };
   const begin = () => {
+    endDemo(); ready = true;
     app.innerHTML = `<div class="hud"><b>0</b><div class="bar"><i></i></div></div><div class="race"></div><svg id="stage" viewBox="0 0 360 520" role="application" aria-label="${G.name}"></svg>`;
-    const root = $('#stage'), num = $('.hud b'), bar = $('.bar'), fill = $('.bar i'); startAt = performance.now(); ready = true; Sound.fx.go(); Sound.play();
+    const root = $('#stage'), num = $('.hud b'), bar = $('.bar'), fill = $('.bar i'); Sound.fx.go(); Sound.play();
     let last = 0, late = 0;
-    const g = { root, rng: rngFrom(S.seed), ch: mine()?.ch ?? me.ch, t: () => (performance.now() - startAt) / 1000, live: () => !r.over, loop: f => loops.push(f), at: (s, f) => due.push([g.t() + s, f]),
-      fx: n => Sound.fx[n](), done: finish, set off(f) { off = f; },
-      score(v) { if (r.over || v === me.s) return; me.s = v; num.textContent = v; drawRace(); const t = now(); clearTimeout(late); if (t - last > 400) { last = t; tell(); } else timers.push(late = setTimeout(() => { last = now(); tell(); }, 400)); },
-      pos(e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(root.getScreenCTM().inverse()); return [p.x, p.y]; } };
     root.addEventListener('pointerdown', e => { try { root.setPointerCapture(e.pointerId); } catch {} });
     root.addEventListener('contextmenu', e => e.preventDefault());
-    if (window.TEST) window.G = g;
-    G.start(g); drawRace();
-    const step = () => {
-      if (r.over) return; const t = g.t(), dt = Math.min(.05, t - prev); prev = t;
-      const q = due.filter(d => d[0] <= t); due = due.filter(d => d[0] > t); q.forEach(d => d[1]()); if (r.over) return;
-      loops.forEach(f => f(t, dt)); const left = Math.max(0, 1 - t / G.dur); fill.style.transform = `scaleX(${left})`; bar.classList.toggle('low', left * G.dur < 4);
-      if (t >= G.dur) return finish(); raf = requestAnimationFrame(step);
-    }; step();
+    real = runGame(G, root, S.seed, { fx: (n, ...a) => Sound.fx[n](...a), onDone: finish,
+      onScore(v) { me.s = v; num.textContent = v; drawRace(); const t = now(); clearTimeout(late); if (t - last > 400) { last = t; tell(); } else timers.push(late = setTimeout(() => { last = now(); tell(); }, 400)); },
+      onStep(t) { const left = Math.max(0, 1 - t / G.dur); fill.style.transform = `scaleX(${left})`; bar.classList.toggle('low', left * G.dur < 4); if (t >= G.dur) finish(); } });
+    if (window.TEST) window.G = real.g;
+    drawRace(); real.step();
   };
   const clock = setInterval(() => { const t = (performance.now() - t0) / 1000; if (!ready && t >= INTRO) begin(); else if (ready && t >= INTRO + G.dur + .5) finish(); }, 50);
 };

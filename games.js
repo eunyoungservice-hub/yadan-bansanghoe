@@ -41,7 +41,7 @@ const trash = g => {
   <g transform="translate(314 250)"><path d="M-40-46h80v92h-80z" fill="#ffd23f" ${S3}/><path d="M-46-58h92v14h-92z" fill="#e0a800" ${S3}/>${txt(0, 10, T('캔·병', 'Cans'), 24)}</g>
   <g transform="translate(180 448)"><path d="M-62-30h124v62h-124z" fill="#ff7b54" ${S3}/><path d="M-70-42h140v14h-140z" fill="#d4522e" ${S3}/>${txt(0, 12, T('음식물', 'Food'), 26, '#fff')}</g>
   <path d="M112 250h-22m8-9l-9 9 9 9M248 250h22m-8-9l9 9-9 9M180 338v28m-9-9l9 9 9-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
-  let score = 0, item, from = null, off = [0, 0], fly = null, lock = 0;
+  let score = 0, item, from = null, off = [0, 0], fly = null, lock = 0; g.peek = () => ({ bin: item.bin, busy: !!fly });
   const next = () => { const k = TRASH[Math.floor(g.rng() * TRASH.length)]; item?.n.remove(); item = { bin: k[0], n: el(g, `<ellipse cy="46" rx="34" ry="6" opacity=".2"/><g transform="scale(1.25)">${k[1]}</g>`), born: g.t() }; off = [0, 0]; };
   next();
   down(g, p => { if (!fly && g.t() > lock) from = p; });
@@ -66,7 +66,7 @@ const mosq = g => {
   bg(g, `<rect width="360" height="520" fill="#3c3a78"/><path d="M40 40h120v110H40z" fill="#26264f" ${S3}/><circle cx="124" cy="78" r="20" fill="#fff1b8"/><path d="M100 40v110M40 95h120" ${S3}/><path d="M0 400h360v120H0z" fill="#ff8fab" ${S3}/><path d="M0 440q60-24 120 0t120 0 120 0M0 480q60-24 120 0t120 0 120 0" fill="none" stroke="#ffc3d2" stroke-width="9"/><rect x="90" y="330" width="180" height="84" rx="30" fill="#fff" ${S3}/>`);
   const sleeper = el(g, who(g.ch)); put(sleeper, 118, 286, 'scale(1.24)');
   bg(g, `<path d="M0 412h360v108H0z" fill="#ff8fab"/><path d="M0 412h360" ${S3}/><path d="M0 452q60-24 120 0t120 0 120 0M0 492q60-24 120 0t120 0 120 0" fill="none" stroke="#ffc3d2" stroke-width="9"/>`);
-  let score = 0; const all = [];
+  let score = 0; const all = []; g.peek = () => { const m = all.reduce((a, b) => a.y < b.y ? a : b); return [m.x, m.y]; };
   const born = m => { m.a = g.rng() * 6.3; m.sx = .7 + g.rng() * 1.3; m.sy = .9 + g.rng() * 1.4; m.cx = 90 + g.rng() * 180; m.cy = 120 + g.rng() * 130; m.r = 50 + g.rng() * 45; m.t = g.t(); };
   for (let i = 0; i < 5; i++) { const m = { n: el(g, `<g class="wing"><ellipse cx="-9" cy="-13" rx="7" ry="15" fill="#e9f8ff" opacity=".85" transform="rotate(-28)"/><ellipse cx="9" cy="-13" rx="7" ry="15" fill="#e9f8ff" opacity=".85" transform="rotate(28)"/></g><path d="M-8 12l-9 13M0 14v15M8 12l9 13" stroke="#fff" stroke-width="2.500"/><ellipse rx="10" ry="16" fill="${INK}" stroke="#fff" stroke-width="2.500"/><path d="M-9 3h18M-8 9h16" stroke="#8d92a8" stroke-width="3"/><circle cy="-15" r="8" fill="${INK}" stroke="#fff" stroke-width="2.500"/><circle cx="-3" cy="-16" r="2.500" fill="#ff5a3c"/><circle cx="4" cy="-16" r="2.500" fill="#ff5a3c"/>`) }; born(m); all.push(m); }
   down(g, p => {
@@ -90,7 +90,7 @@ const elev = g => {
   const goal = el(g, ''), mark = el(g, `<path d="M112 -13h120v26h-120z" fill="#ffd23f"/><path d="M240 0l16-10v20z" fill="#e8404a"/>`);
   const cab = el(g, `<path d="M-54-22h108v44h-108z" fill="#dfe8ee" ${S3}/><path d="M0-22v44" stroke="${INK}" stroke-width="2"/><g transform="translate(-20 -21) scale(.4)">${who(g.ch)}</g>`);
   const say = el(g, txt(299, 240, T('톡 쳐서', 'Tap to'), 20) + txt(299, 266, T('멈춰요', 'stop'), 20));
-  let round = -1, total = 0, target, base, dir, speed, t0, stopped = true, f = 1;
+  let round = -1, total = 0, target, base, dir, speed, t0, stopped = true, f = 1; g.peek = () => ({ f, target, stopped });
   const next = () => {
     if (++round >= 4) return g.done();
     target = 3 + Math.floor(g.rng() * 11); speed = [6, 8.5, 11, 14][round]; base = g.rng() * 28; t0 = g.t(); stopped = false;
@@ -111,7 +111,7 @@ const stack = g => {
   const world = el(g, `<path d="M0 470h360v600H0z" fill="#6b7288" ${S3}/><path d="M110 452h140v18H110z" fill="#ffd23f" ${S3}/>`), arm = el(g, '');
   const cols = ['#d59a5c', '#e8b777', '#c98148'], W = 92, HH = 40;
   const box = i => `<path d="M${-W / 2}-20h${W}v40h${-W}z" fill="${cols[i % 3]}" ${S3}/><path d="M-8-20h16v40H-8z" fill="#f8e6b8"/>${i % 4 === 3 ? `<g transform="translate(18 -14) scale(.27)">${who(Math.floor(i / 4) % 8)}</g>` : `<path d="M20 4h16M20 11h11" stroke="${INK}" stroke-width="3"/>`}`;
-  let n = 0, score = 0, top = X, cam = 0, fall = null, wait = 0, phase = g.rng() * 6, x = X; const piled = [];
+  let n = 0, score = 0, top = X, cam = 0, fall = null, wait = 0, phase = g.rng() * 6, x = X; const piled = []; g.peek = () => ({ x, top, fall });
   const ready = () => { arm.innerHTML = `<path d="M0-90v66" stroke="${INK}" stroke-width="4"/>${box(n)}`; };
   ready();
   down(g, () => { if (fall || g.t() < wait) return; fall = { x, y: 90, v: 120, n: el(g, box(n), world) }; arm.style.display = 'none'; });
@@ -171,8 +171,8 @@ const bell = g => {
   const C = ['#e8404a', '#2b7de0', '#f0a500', '#1f9d6b'], face4 = [2, 5, 6, 4], doors = [], rect = i => [22 + (i % 2) * 166, 62 + Math.floor(i / 2) * 208];
   for (let i = 0; i < 4; i++) { const [x, y] = rect(i); const n = el(g, `<path d="M0 0h150v192H0z" fill="${C[i]}" ${S3}/><path d="M14 14h122v74H14zM14 102h122v76H14z" fill="#fff" opacity=".18"/><circle cx="128" cy="98" r="8" fill="#ffd23f" ${S3}/>${txt(75, 58, (i < 2 ? 200 : 100) + 1 + i % 2 + T('호', ''), 26, '#fff')}`); put(n, x, y); const o = el(g, `<path d="M0 0h150v192H0z" fill="#fff1b8" ${S3}/><g transform="translate(18 58) scale(1.14)">${who(face4[i], 'win')}</g>`); put(o, x, y); o.style.display = 'none'; doors.push(o); }
   const say = el(g, ''), tell = s => say.innerHTML = txt(180, 42, s, 27);
-  let seq = [], len = 3, at = 0, open = false, total = 0, turn = 0;
-  const flash = (i, ms) => { doors[i].style.display = ''; Sound.fx.door(i); g.at(ms, () => doors[i].style.display = 'none'); };
+  let seq = [], len = 3, at = 0, open = false, total = 0, turn = 0; g.peek = () => { if (!open) return null; const [x, y] = rect(seq[at]); return [x + 75, y + 100]; };
+  const flash = (i, ms) => { doors[i].style.display = ''; g.fx('door', i); g.at(ms, () => doors[i].style.display = 'none'); };
   const show = () => { open = false; tell(T('잘 보세요', 'Watch closely')); const my = ++turn, gap = Math.max(.3, .52 - len * .03); seq.forEach((d, k) => g.at(.35 + k * gap, () => my === turn && flash(d, gap * .65))); g.at(.35 + seq.length * gap, () => { if (my === turn) { open = true; at = 0; tell(T('똑같이 눌러요!', 'Your turn, same order!')); } }); };
   const make = () => { seq = Array.from({ length: len }, () => Math.floor(g.rng() * 4)); show(); };
   make();
@@ -185,7 +185,7 @@ const bell = g => {
 
 const code = g => {
   bg(g, `<rect width="360" height="520" fill="#ff8a70"/><rect x="38" y="16" width="284" height="492" rx="26" fill="#39405a" ${S3}/><rect x="60" y="36" width="240" height="96" rx="12" fill="#c8f2d4" ${S3}/>`);
-  const lcd = el(g, ''), keys = el(g, ''); let want, order, at = 0, total = 0, stun = 0;
+  const lcd = el(g, ''), keys = el(g, ''); let want, order, at = 0, total = 0, stun = 0; g.peek = () => { const [x, y] = cell(order.indexOf(want[Math.min(at, 3)])); return [x + 37, y + 40]; };
   const cell = k => [62 + (k % 3) * 80, 148 + Math.floor(k / 3) * 88];
   const draw = () => {
     lcd.innerHTML = want.map((d, i) => txt(93 + i * 58, 103, d, 58, i < at ? '#1f9d6b' : INK, i < at ? 'opacity=".35"' : '')).join('') + (at < 4 ? `<path d="M${72 + at * 58} 118h42" stroke="#e8404a" stroke-width="6"/>` : '');
@@ -212,7 +212,7 @@ const sneak = g => {
   const guard = el(g, ''), beam = el(g, `<path d="M120 186h120l120 334H0z" fill="#fff1b8" opacity=".35"/>`), hero = el(g, who(g.ch)), say = el(g, '');
   const cap = (eyes) => `<path d="M130 186q0-30 50-30t50 30z" fill="#2b66b8" ${S3}/><circle cx="180" cy="122" r="42" fill="#ffd9b8" ${S3}/><path d="M136 106q4-42 44-42t44 42z" fill="#2b66b8" ${S3}/><path d="M130 106h100v9H130z" fill="${INK}"/>${eyes === 0 ? `<path d="M156 128q6 6 12 0M192 128q6 6 12 0" fill="none" ${S3}/><text x="222" y="78" font-size="24" fill="${INK}">z</text><text x="238" y="60" font-size="17" fill="${INK}">z</text>` : eyes === 1 ? `<path d="M154 128h16M190 128h16" ${S3}/>${txt(238, 84, '?', 34)}` : `<circle cx="163" cy="128" r="10" fill="#fff" ${S3}/><circle cx="197" cy="128" r="10" fill="#fff" ${S3}/><circle cx="163" cy="130" r="4" fill="${INK}"/><circle cx="197" cy="130" r="4" fill="${INK}"/>`}<path d="M166 148q14-9 28 0t-14 4-14-4" fill="${INK}"/>`;
   const plan = []; let t = .9 + g.rng(); while (t < 30) { const warn = .32 + g.rng() * .4, look = .7 + g.rng() * 1.1; plan.push([t, t + warn, t + warn + look]); t += warn + look + .8 + g.rng() * 1.9; }
-  let held = false, dist = 0, state = -1, walk = 0, caught = 0;
+  let held = false, dist = 0, state = -1, walk = 0, caught = 0; g.peek = () => state;
   down(g, () => held = true); const up = () => held = false; ['pointerup', 'pointercancel', 'blur'].forEach(k => addEventListener(k, up)); g.off = () => ['pointerup', 'pointercancel', 'blur'].forEach(k => removeEventListener(k, up));
   g.loop((t, dt) => {
     const p = plan.find(p => t < p[2]), s = t < p[0] ? 0 : t < p[1] ? 1 : 2;
