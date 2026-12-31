@@ -1,5 +1,5 @@
 // 입주민 캐릭터 8명과 공용 그림. 모두 이 게임을 위해 새로 그린 SVG.
-const NAMES = ['두부', '고무장갑', '선풍기', '밥솥', '화분', '슬리퍼', '주전자', '휴지'];
+const NAMES = () => T(['두부', '고무장갑', '선풍기', '밥솥', '화분', '슬리퍼', '주전자', '휴지'], ['Tofu', 'Rubber glove', 'Fan', 'Rice cooker', 'Plant pot', 'Slipper', 'Kettle', 'Toilet roll']);
 const TINT = ['#fff6df', '#ff6f91', '#58b7e8', '#ff5a3c', '#e08a4b', '#7d6be0', '#ffc928', '#ffffff'];
 const INK = '#1d2433';
 

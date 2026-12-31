@@ -19,6 +19,7 @@ const rngFrom = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>>
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const key = () => S.match * 100 + S.round;
 const game = () => GAMES[S.order[S.round]];
+const roundNo = () => T(`${S.round + 1} / ${S.order.length}판`, `Round ${S.round + 1} of ${S.order.length}`);
 const mine = () => S?.players.find(p => p.id === me.id);
 
 // ---------- 방장 ----------
@@ -30,7 +31,7 @@ const push = force => {
 };
 const setPhase = p => { S.phase = p; phaseAt = now(); push(true); render(); };
 const freeCh = (want, id) => { const used = S.players.filter(p => p.id !== id).map(p => p.ch); return used.includes(want) ? [...Array(8).keys()].find(c => !used.includes(c)) ?? want : want; };
-const cleanUp = m => ({ id: String(m.from).slice(0, 16), name: (typeof m.name === 'string' ? m.name.trim().slice(0, 8) : '') || '이웃', ch: Number.isInteger(m.ch) && m.ch >= 0 && m.ch < 8 ? m.ch : 0, r: m.r, s: Number.isFinite(m.s) ? Math.max(0, Math.min(99999, m.s)) : 0, f: m.f === true });
+const cleanUp = m => ({ id: String(m.from).slice(0, 16), name: (typeof m.name === 'string' ? m.name.trim().slice(0, 10) : '') || '이웃', ch: Number.isInteger(m.ch) && m.ch >= 0 && m.ch < 8 ? m.ch : 0, r: m.r, s: Number.isFinite(m.s) ? Math.max(0, Math.min(99999, m.s)) : 0, f: m.f === true });
 
 const takeStatus = u => { // 참가자 한 명의 현재 상태를 반영
   let p = S.players.find(p => p.id === u.id), changed = false;
@@ -83,7 +84,7 @@ const judge = () => {
 const takeOver = () => {
   const old = S.host; host = true; S.epoch++; S.host = me.id; const t = now();
   S.players.forEach(p => { seen[p.id] = t; if (p.id === old) p.on = false; });
-  takeStatus({ ...me }); push(true); render(); toast('방장이 바뀌었어요');
+  takeStatus({ ...me }); push(true); render(); toast(T('방장이 바뀌었어요', 'The host has changed'));
 };
 
 // ---------- 참가자 ----------
@@ -94,7 +95,7 @@ const heard = m => {
   if (m.t === 'state') {
     const s = m.S; if (!validState(s)) return;
     if (S && (s.epoch < S.epoch || s.epoch === S.epoch && S.host !== s.host && S.host < s.host)) { if (host) push(true); return; }
-    if (host) { host = false; if (s.host !== me.id) toast('다른 분이 방장을 맡고 있어요'); }
+    if (host) { host = false; if (s.host !== me.id) toast(T('다른 분이 방장을 맡고 있어요', 'Someone else is hosting now')); }
     phaseAt = now() - s.el; heardAt = now(); S = s; delete S.el;
     const p = mine(); if (p && S.phase === 'lobby' && !me.pickAt) me.ch = p.ch;
     if (me.pickAt && now() - me.pickAt > 2500) me.pickAt = 0;
@@ -127,64 +128,64 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ne
 addEventListener('pagehide', () => net?.send({ t: 'bye' }));
 let lock; const keepAwake = async () => { try { if (S && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch {} };
 
-const saveName = () => { const v = $('#name')?.value.trim().slice(0, 8); if (!v) { $('#name')?.focus(); toast('이름부터 적어 주세요'); return false; } me.name = v; store(LS, 'bsh-name', v); return true; };
+const saveName = () => { const v = $('#name')?.value.trim().slice(0, 10); if (!v) { $('#name')?.focus(); toast(T('이름부터 적어 주세요', 'Enter a nickname first')); return false; } me.name = v; store(LS, 'bsh-name', v); return true; };
 const connect = c => { code = c; net = openRoom(c, me.id, heard, up => { if (up) { if (host) push(true); else tell(); } render(); }); try { history.replaceState(null, '', '#' + c); } catch {} };
-const enter = c => { if (!okCode(c)) return toast('방 코드는 영어 네 글자예요'); if (!saveName()) return; Object.assign(me, { r: -1, s: 0, f: false }); joinAt = now(); played = -1; connect(c); keepAwake(); render(); };
+const enter = c => { if (!okCode(c)) return toast(T('방 코드는 영어 네 글자예요', 'A room code is four letters')); if (!saveName()) return; Object.assign(me, { r: -1, s: 0, f: false }); joinAt = now(); played = -1; connect(c); keepAwake(); render(); };
 const create = () => { if (!saveName()) return; host = true; S = fresh(); played = -1; phaseAt = now(); connect(Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')); takeStatus({ ...me }); keepAwake(); render(); };
 const practice = () => {
-  me.name = $('#name')?.value.trim().slice(0, 8) || me.name || '나'; host = solo = true; S = fresh(); played = -1; S.len = 8; takeStatus({ ...me });
-  ['옆집 형', '302호', '통장님'].forEach((name, i) => S.players.push({ id: 'bot' + i, name, ch: freeCh((me.ch + i + 1) % 8, 'bot' + i), pts: 0, on: true, bot: true })); beginMatch();
+  me.name = $('#name')?.value.trim().slice(0, 10) || me.name || T('나', 'Me'); host = solo = true; S = fresh(); played = -1; S.len = 8; takeStatus({ ...me });
+  T(['옆집 형', '302호', '통장님'], ['Next door', 'Flat 302', 'The mayor']).forEach((name, i) => S.players.push({ id: 'bot' + i, name, ch: freeCh((me.ch + i + 1) % 8, 'bot' + i), pts: 0, on: true, bot: true })); beginMatch();
 };
 const leave = () => { net?.send({ t: 'bye' }); net?.close(); net = null; run?.stop(); run = null; S = null; host = solo = false; code = ''; Sound.stop(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} try { lock?.release(); } catch {} drawn = ''; render(); };
 const share = async () => {
   const url = location.href.split('#')[0] + '#' + code;
-  try { if (navigator.share) return await navigator.share({ title: '야단법석 반상회', text: `반상회 열렸어요. 방 코드 ${code}`, url }); } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요'); } catch { toast('방 코드 ' + code + '를 알려 주세요'); }
+  try { if (navigator.share) return await navigator.share({ title: document.title, text: T('반상회 열렸어요. 방 코드 ', 'The residents are meeting! Room code ') + code, url }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast(T('초대 링크를 복사했어요', 'Invite link copied')); } catch { toast(T(`방 코드 ${code}를 알려 주세요`, `Tell them the room code: ${code}`)); }
 };
 
 // ---------- 화면 ----------
 const show = html => { if (html !== drawn) { drawn = html; app.innerHTML = html; } };
 // claude.ai 안에서 열면 외부 연결이 막혀 있어 혼자 연습만 보여 준다
 const PREVIEW = !!window.claude || self !== top;
-const homeView = () => { if (PREVIEW) return `<header class="home">${ROOF}<h1>야단법석<br>반상회</h1></header><form class="form" id="home"><label for="name">이웃들이 부를 이름<input id="name" maxlength="8" autocomplete="off" value="${esc(me.name)}" placeholder="여덟 글자까지"></label><button type="button" class="main" data-do="solo">혼자 연습하기</button><p class="note">여기는 맛보기 판이에요. 친구와 하는 방은 정식 주소에서 열려요.</p></form>`; const c = location.hash.slice(1).toUpperCase(), invited = okCode(c); return `<header class="home">${ROOF}<h1>야단법석<br>반상회</h1></header>
-<form class="form" id="home"><label for="name">이웃들이 부를 이름<input id="name" maxlength="8" autocomplete="off" value="${esc(me.name)}" placeholder="여덟 글자까지"></label>
-${invited ? `<button class="main" data-do="invited">${c} 방에 들어가기</button><button type="button" data-do="create">새 방 만들기</button>` : `<button type="button" class="main" data-do="create">방 만들기</button><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="방 코드" placeholder="방 코드"><button data-do="join">들어가기</button></div>`}
-<button type="button" class="plain" data-do="solo">혼자 연습하기</button></form>`; };
+const homeView = () => { if (PREVIEW) return `<header class="home">${ROOF}<h1>${T('야단법석<br>반상회', 'Rowdy<br>Residents')}</h1></header><form class="form" id="home"><label for="name">${T('이웃들이 부를 이름', 'Your nickname')}<input id="name" maxlength="10" autocomplete="off" value="${esc(me.name)}" placeholder="${T('열 글자까지', 'Up to 10 letters')}"></label><button type="button" class="main" data-do="solo">${T('혼자 연습하기', 'Practice alone')}</button><p class="note">${T('여기는 맛보기 판이에요. 친구와 하는 방은 정식 주소에서 열려요.', 'This is a taster. Rooms with friends open at the full address.')}</p></form>`; const c = location.hash.slice(1).toUpperCase(), invited = okCode(c); return `<header class="home">${ROOF}<h1>${T('야단법석<br>반상회', 'Rowdy<br>Residents')}</h1></header>
+<form class="form" id="home"><label for="name">${T('이웃들이 부를 이름', 'Your nickname')}<input id="name" maxlength="10" autocomplete="off" value="${esc(me.name)}" placeholder="${T('열 글자까지', 'Up to 10 letters')}"></label>
+${invited ? `<button class="main" data-do="invited">${T(`${c} 방에 들어가기`, `Join room ${c}`)}</button><button type="button" data-do="create">${T('새 방 만들기', 'Create a new room')}</button>` : `<button type="button" class="main" data-do="create">${T('방 만들기', 'Create a room')}</button><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="${T('방 코드', 'Room code')}" placeholder="${T('방 코드', 'Code')}"><button data-do="join">${T('들어가기', 'Join')}</button></div>`}
+<button type="button" class="plain" data-do="solo">${T('혼자 연습하기', 'Practice alone')}</button></form>`; };
 const lobbyView = () => {
   const on = S.players.filter(p => p.on).length, qr = qrcode(0, 'M'); qr.addData(location.href.split('#')[0] + '#' + code); qr.make();
   const n = qr.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-  return `<div class="top"><h2 style="font-size:32px">반상회 대기실</h2></div>
-<section class="sign"><div>방 코드<div class="big">${code}</div></div><svg viewBox="-1 -1 ${n + 2} ${n + 2}" role="img" aria-label="입장 QR 코드"><path d="${d}" fill="#1d2433"/></svg></section>
-<ul class="people">${Array.from({ length: MAX }, (_, i) => { const p = S.players[i]; return p ? `<li class="${p.on ? '' : 'off'}"><i style="background:${TINT[(p.ch + 3) % 8]}">${whoSvg(p.ch)}</i><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span>${p.id === S.host ? ' (방장)' : ''}</li>` : '<li class="none"><i></i>빈집</li>'; }).join('')}</ul>
-<div class="pick" role="group" aria-label="내 캐릭터 고르기">${NAMES.map((nm, i) => `<button data-ch="${i}" class="${mine()?.ch === i ? 'sel' : ''}" aria-label="${nm}" ${S.players.some(p => p.ch === i && p.id !== me.id) ? 'disabled' : ''}>${whoSvg(i)}</button>`).join('')}</div>
-<div class="foot"><button data-do="share">초대 링크 보내기</button>
-${host ? `<div class="seg" role="group" aria-label="몇 판">${[3, 5, 8].map(n => `<button data-len="${n}" class="${S.len === n ? 'sel' : ''}">${n}판</button>`).join('')}</div><button class="main" data-do="start" ${on < 2 ? 'disabled' : ''}>${on < 2 ? '한 명만 더 오면 시작' : `${on}명이서 시작`}</button>` : `<p class="note">${S.len}판 승부. 방장이 시작하면 바로 시작돼요.</p>`}
-${net?.up ? '' : '<p class="note">연결하는 중… 오래 걸리면 다른 와이파이나 데이터로 바꿔 보세요.</p>'}<button class="plain" data-do="leave">나가기</button></div>`;
+  return `<div class="top slim"><h2 style="font-size:28px">${T('반상회 대기실', 'Lobby')}</h2></div>
+<section class="sign"><div>${T('방 코드', 'Room code')}<div class="big">${code}</div></div><svg viewBox="-1 -1 ${n + 2} ${n + 2}" role="img" aria-label="${T('입장 QR 코드', 'QR code to join')}"><path d="${d}" fill="#1d2433"/></svg></section>
+<ul class="people">${Array.from({ length: MAX }, (_, i) => { const p = S.players[i]; return p ? `<li class="${p.on ? '' : 'off'}"><i style="background:${TINT[(p.ch + 3) % 8]}">${whoSvg(p.ch)}</i><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span>${p.id === S.host ? T(' (방장)', ' (host)') : ''}</li>` : `<li class="none"><i></i>${T('빈집', 'Empty')}</li>`; }).join('')}</ul>
+<div class="pick" role="group" aria-label="${T('내 캐릭터 고르기', 'Pick your character')}">${NAMES().map((nm, i) => `<button data-ch="${i}" class="${mine()?.ch === i ? 'sel' : ''}" aria-label="${nm}" ${S.players.some(p => p.ch === i && p.id !== me.id) ? 'disabled' : ''}>${whoSvg(i)}</button>`).join('')}</div>
+<div class="foot"><button data-do="share">${T('초대 링크 보내기', 'Send invite link')}</button>
+${host ? `<div class="seg" role="group" aria-label="${T('몇 판', 'Rounds')}">${[3, 5, 8].map(n => `<button data-len="${n}" class="${S.len === n ? 'sel' : ''}">${T(`${n}판`, `${n} rounds`)}</button>`).join('')}</div><button class="main" data-do="start" ${on < 2 ? 'disabled' : ''}>${on < 2 ? T('한 명만 더 오면 시작', 'Need one more player') : T(`${on}명이서 시작`, `Start with ${on}`)}</button>` : `<p class="note">${T(`${S.len}판 승부. 방장이 시작하면 바로 시작돼요.`, `${S.len} rounds. It begins as soon as the host starts.`)}</p>`}
+${net?.up ? '' : `<p class="note">${T('연결하는 중… 오래 걸리면 다른 와이파이나 데이터로 바꿔 보세요.', 'Connecting… If this takes long, try other Wi-Fi or mobile data.')}</p>`}<button class="plain" data-do="leave">${T('나가기', 'Leave')}</button></div>`;
 };
 const ranked = (a, f) => { const s = [...a].sort((x, y) => f(y) - f(x)); return s.map(p => [1 + s.filter(q => f(q) > f(p)).length, p]); };
 const resultView = () => {
   const last = S.round === S.order.length - 1, G = game();
-  return `<div class="top"><p>${S.round + 1} / ${S.order.length}판${last ? ' · 점수 두 배' : ''}</p><h2 style="font-size:34px">${G.name}</h2></div>
+  return `<div class="top"><p>${roundNo()}${last ? T(' · 점수 두 배', ' · double points') : ''}</p><h2 style="font-size:34px">${G.name}</h2></div>
 <ol class="list">${ranked(S.players.filter(p => S.in.includes(p.id)), p => S.live[p.id] || 0).map(([r, p], i, a) => `<li style="animation-delay:${i * 70}ms"><span class="big">${r}</span>${whoSvg(p.ch, r === 1 ? 'win' : i === a.length - 1 ? 'lose' : 'ok')}<span><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span><small>${G.unit(S.live[p.id] || 0)}</small></span><span class="big">+${S.gain[p.id] || 0}</span></li>`).join('')}</ol>
-<p class="note">지금까지 ${ranked(S.players, p => p.pts).slice(0, 3).map(([r, p]) => `${r}등 ${esc(p.name)} ${p.pts}`).join(', ')}</p>
-<div class="foot"><p class="note">${last ? '곧 동대표를 발표해요' : S.round === S.order.length - 2 ? '다음은 막판, 점수 두 배' : '잠시 뒤 다음 판'}</p></div>`;
+<p class="note">${T('지금까지', 'So far:')} ${ranked(S.players, p => p.pts).slice(0, 3).map(([r, p]) => `${T(r + '등', '#' + r)} ${esc(p.name)} ${p.pts}`).join(', ')}</p>
+<div class="foot"><p class="note">${last ? T('곧 동대표를 발표해요', 'Crowning the Block Captain next') : S.round === S.order.length - 2 ? T('다음은 막판, 점수 두 배', 'Last round next, double points') : T('잠시 뒤 다음 판', 'Next round in a moment')}</p></div>`;
 };
 const finalView = () => {
   const a = ranked(S.players, p => p.pts), win = a.filter(([r]) => r === 1).map(([, p]) => p), low = a.at(-1)[1];
-  return `<div class="crown"><p>올해의 동대표</p><h2>${win.map(p => esc(p.name)).join(', ')}</h2>${whoSvg(win[0].ch, 'win')}</div>
-<ol class="list">${a.map(([r, p], i) => `<li style="animation-delay:${i * 70}ms"><span class="big">${r}</span>${whoSvg(p.ch, r === 1 ? 'win' : 'ok')}<span><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span>${a.length > 1 && p === low && r > 1 ? '<small>계단 청소 당번</small>' : ''}</span><span class="big">${p.pts}</span></li>`).join('')}</ol>
-<div class="foot">${host ? `<button class="main" data-do="${solo ? 'again' : 'lobby'}">한 번 더 모이기</button>` : '<p class="note">방장이 다시 모으면 대기실로 가요.</p>'}<button class="plain" data-do="leave">나가기</button></div>`;
+  return `<div class="crown"><p>${T('올해의 동대표', 'Block Captain of the year')}</p><h2>${win.map(p => esc(p.name)).join(', ')}</h2>${whoSvg(win[0].ch, 'win')}</div>
+<ol class="list">${a.map(([r, p], i) => `<li style="animation-delay:${i * 70}ms"><span class="big">${r}</span>${whoSvg(p.ch, r === 1 ? 'win' : 'ok')}<span><span class="${p.id === me.id ? 'me' : ''}">${esc(p.name)}</span>${a.length > 1 && p === low && r > 1 ? `<small>${T('계단 청소 당번', 'Mops the stairs')}</small>` : ''}</span><span class="big">${p.pts}</span></li>`).join('')}</ol>
+<div class="foot">${host ? `<button class="main" data-do="${solo ? 'again' : 'lobby'}">${T('한 번 더 모이기', 'Play again')}</button>` : `<p class="note">${T('방장이 다시 모으면 대기실로 가요.', 'The host can bring everyone back to the lobby.')}</p>`}<button class="plain" data-do="leave">${T('나가기', 'Leave')}</button></div>`;
 };
 const render = () => {
   const playing = S?.phase === 'play' && run && !run.over; document.body.classList.toggle('playing', !!playing);
-  if (!S) return show(net ? `<div class="intro"><div class="hero">${whoSvg(me.ch)}</div><p>${code} 방 문을 두드리는 중…</p>${now() - joinAt > 6000 ? `<p>${net.up ? '아직 대답이 없어요. 코드가 맞는지 보고, 방장에게 게임 화면을 열어 달라고 해주세요.' : '연결이 안 돼요. 다른 와이파이나 데이터로 바꿔 보세요.'}</p>` : ''}<button data-do="leave">그만두기</button></div>` : homeView());
+  if (!S) return show(net ? `<div class="intro"><div class="hero">${whoSvg(me.ch)}</div><p>${T(`${code} 방 문을 두드리는 중…`, `Knocking on room ${code}…`)}</p>${now() - joinAt > 6000 ? `<p>${net.up ? T('아직 대답이 없어요. 코드가 맞는지 보고, 방장에게 게임 화면을 열어 달라고 해주세요.', 'No answer yet. Check the code, and ask the host to keep the game open on screen.') : T('연결이 안 돼요. 다른 와이파이나 데이터로 바꿔 보세요.', 'Can’t connect. Try other Wi-Fi or mobile data.')}</p>` : ''}<button data-do="leave">${T('그만두기', 'Cancel')}</button></div>` : homeView());
   if (S.phase !== 'play' && run) { run.stop(); run = null; document.body.classList.remove('playing'); drawn = ''; }
   if (S.phase !== 'play' || !S.in.includes(me.id)) Sound.stop();
-  if (S.phase === 'lobby') { if (!mine() && S.players.length >= MAX) { leave(); return toast('방이 꽉 찼어요. 최대 8명이에요'); } return show(lobbyView()); }
+  if (S.phase === 'lobby') { if (!mine() && S.players.length >= MAX) { leave(); return toast(T('방이 꽉 찼어요. 최대 8명이에요', 'The room is full (8 players max)')); } return show(lobbyView()); }
   if (S.phase === 'result') { if (render.k !== 'r' + key()) { render.k = 'r' + key(); Sound.fx[S.gain[me.id] >= 7 ? 'win' : 'end'](); } return show(resultView()); }
   if (S.phase === 'final') { if (render.k !== 'f' + S.match) { render.k = 'f' + S.match; Sound.fx.win(); } return show(finalView()); }
   if (S.in.includes(me.id) && played !== key() && now() - phaseAt < 3000) { run?.stop(); played = key(); return startRound(); }
-  if (!run || run.k !== key()) return show(`<div class="intro"><div class="hero">${whoSvg(me.ch)}</div><p>지금 「${game().name}」 하는 중이에요.<br>다음 판부터 같이 해요!</p></div>`);
+  if (!run || run.k !== key()) return show(`<div class="intro"><div class="hero">${whoSvg(me.ch)}</div><p>${T(`지금 「${game().name}」 하는 중이에요.<br>다음 판부터 같이 해요!`, `“${game().name}” is on right now.<br>You’re in from the next round!`)}</p></div>`);
   drawRace();
 };
 const drawRace = () => {
@@ -199,9 +200,9 @@ const startRound = () => {
   Object.assign(me, { r: k, s: 0, f: false }); drawn = '';
   const r = run = { k, over: false, stop() { r.over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); clearInterval(clock); off?.(); } };
   document.body.classList.add('playing');
-  app.innerHTML = `<div class="intro"><p>${S.round + 1} / ${S.order.length}판${S.round === S.order.length - 1 ? ' · 막판은 두 배' : ''}</p><h2>${G.order}</h2><p><b>${G.name}</b><br>${G.how}</p><div class="n">3</div></div>`;
+  app.innerHTML = `<div class="intro"><p>${roundNo()}${S.round === S.order.length - 1 ? T(' · 막판은 두 배', ' · last one counts double') : ''}</p><h2>${G.order}</h2><p><b>${G.name}</b><br>${G.how}</p><div class="n">3</div></div>`;
   [0, 1, 2].forEach(i => timers.push(setTimeout(() => { const n = $('.intro .n'); if (n) n.textContent = 3 - i; Sound.fx.count(); }, (INTRO - 3 + i) * 1000)));
-  const finish = () => { if (r.over) return; me.f = true; r.stop(); Sound.stop(); Sound.fx.end(); document.body.classList.remove('playing'); app.innerHTML = `<div class="intro"><h2>그만!</h2><div class="hero">${whoSvg(mine()?.ch ?? me.ch, 'win')}</div><p>${G.unit(me.s)}<br>다른 이웃을 기다리는 중…</p></div>`; drawn = ''; tell(); };
+  const finish = () => { if (r.over) return; me.f = true; r.stop(); Sound.stop(); Sound.fx.end(); document.body.classList.remove('playing'); app.innerHTML = `<div class="intro"><h2>${T('그만!', 'Stop!')}</h2><div class="hero">${whoSvg(mine()?.ch ?? me.ch, 'win')}</div><p>${G.unit(me.s)}<br>${T('다른 이웃을 기다리는 중…', 'Waiting for the others…')}</p></div>`; drawn = ''; tell(); };
   const begin = () => {
     app.innerHTML = `<div class="hud"><b>0</b><div class="bar"><i></i></div></div><div class="race"></div><svg id="stage" viewBox="0 0 360 520" role="application" aria-label="${G.name}"></svg>`;
     const root = $('#stage'), num = $('.hud b'), bar = $('.bar'), fill = $('.bar i'); startAt = performance.now(); ready = true; Sound.fx.go(); Sound.play();
@@ -233,5 +234,8 @@ app.addEventListener('click', e => {
 });
 addEventListener('hashchange', () => { if (!net && !S) { drawn = ''; render(); } });
 const speaker = () => $('#mute').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="#1d2433"/>${Sound.on ? '<path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="#1d2433" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l6 6m0-6l-6 6" stroke="#e8404a" stroke-width="2.500" stroke-linecap="round"/>'}</svg>`;
-$('#mute').addEventListener('click', () => { Sound.toggle(); speaker(); }); speaker(); render();
+$('#mute').addEventListener('click', () => { Sound.toggle(); speaker(); });
+const flag = () => { $('#lang').textContent = T('English', '한국어'); $('#mute').setAttribute('aria-label', T('소리 켜기/끄기', 'Sound on/off')); };
+$('#lang').addEventListener('click', () => { const v = $('#name')?.value, c = $('#code')?.value; switchLang(); flag(); render(); if (v !== undefined && $('#name')) $('#name').value = v; if (c && $('#code')) $('#code').value = c; });
+speaker(); flag(); render();
 }

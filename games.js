@@ -29,9 +29,9 @@ const TRASH = [
 
 const trash = g => {
   bg(g, `<rect width="360" height="520" fill="#7ed0c0"/><path d="M0 330h360v190H0z" fill="#53a894"/><path d="M0 330h360" ${S3}/>
-  <g transform="translate(46 250)"><path d="M-40-46h80v92h-80z" fill="#3f86e0" ${S3}/><path d="M-46-58h92v14h-92z" fill="#2b66b8" ${S3}/>${txt(0, 10, '종이', 26, '#fff')}</g>
-  <g transform="translate(314 250)"><path d="M-40-46h80v92h-80z" fill="#ffd23f" ${S3}/><path d="M-46-58h92v14h-92z" fill="#e0a800" ${S3}/>${txt(0, 10, '캔·병', 24)}</g>
-  <g transform="translate(180 448)"><path d="M-62-30h124v62h-124z" fill="#ff7b54" ${S3}/><path d="M-70-42h140v14h-140z" fill="#d4522e" ${S3}/>${txt(0, 12, '음식물', 26, '#fff')}</g>
+  <g transform="translate(46 250)"><path d="M-40-46h80v92h-80z" fill="#3f86e0" ${S3}/><path d="M-46-58h92v14h-92z" fill="#2b66b8" ${S3}/>${txt(0, 10, T('종이', 'Paper'), T(26, 21), '#fff')}</g>
+  <g transform="translate(314 250)"><path d="M-40-46h80v92h-80z" fill="#ffd23f" ${S3}/><path d="M-46-58h92v14h-92z" fill="#e0a800" ${S3}/>${txt(0, 10, T('캔·병', 'Cans'), 24)}</g>
+  <g transform="translate(180 448)"><path d="M-62-30h124v62h-124z" fill="#ff7b54" ${S3}/><path d="M-70-42h140v14h-140z" fill="#d4522e" ${S3}/>${txt(0, 12, T('음식물', 'Food'), 26, '#fff')}</g>
   <path d="M112 250h-22m8-9l-9 9 9 9M248 250h22m-8-9l9 9-9 9M180 338v28m-9-9l9 9 9-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
   let score = 0, item, from = null, off = [0, 0], fly = null, lock = 0;
   const next = () => { const k = TRASH[Math.floor(g.rng() * TRASH.length)]; item?.n.remove(); item = { bin: k[0], n: el(g, `<ellipse cy="46" rx="34" ry="6" opacity=".2"/><g transform="scale(1.25)">${k[1]}</g>`), born: g.t() }; off = [0, 0]; };
@@ -46,7 +46,7 @@ const trash = g => {
     fly = { bin, t: g.t(), x, y };
     const good = bin === item.bin; score = Math.max(0, score + (good ? 1 : -1)); g.score(score);
     const at = [[46, 200], [314, 200], [180, 400]][bin];
-    pop(g, ...at, good ? '+1' : '땡!', good); g.fx(good ? 'ok' : 'bad'); if (!good) { buzz(120); lock = g.t() + .5; }
+    pop(g, ...at, good ? '+1' : T('땡!', 'Nope!'), good); g.fx(good ? 'ok' : 'bad'); if (!good) { buzz(120); lock = g.t() + .5; }
   };
   g.loop(t => {
     if (fly) { const q = Math.min(1, (t - fly.t) / .14), at = [[-134, 40], [134, 40], [0, 230]][fly.bin]; put(item.n, X + fly.x + (at[0] - fly.x) * q, 210 + fly.y + (at[1] - fly.y) * q, `scale(${1 - q * .6})`); if (q === 1) { fly = null; next(); } }
@@ -63,8 +63,8 @@ const mosq = g => {
   for (let i = 0; i < 5; i++) { const m = { n: el(g, `<g class="wing"><ellipse cx="-9" cy="-13" rx="7" ry="15" fill="#e9f8ff" opacity=".85" transform="rotate(-28)"/><ellipse cx="9" cy="-13" rx="7" ry="15" fill="#e9f8ff" opacity=".85" transform="rotate(28)"/></g><path d="M-8 12l-9 13M0 14v15M8 12l9 13" stroke="#fff" stroke-width="2.500"/><ellipse rx="10" ry="16" fill="${INK}" stroke="#fff" stroke-width="2.500"/><path d="M-9 3h18M-8 9h16" stroke="#8d92a8" stroke-width="3"/><circle cy="-15" r="8" fill="${INK}" stroke="#fff" stroke-width="2.500"/><circle cx="-3" cy="-16" r="2.500" fill="#ff5a3c"/><circle cx="4" cy="-16" r="2.500" fill="#ff5a3c"/>`) }; born(m); all.push(m); }
   down(g, p => {
     const hit = all.map(m => [Math.hypot(m.x - p[0], m.y - p[1]), m]).sort((a, b) => a[0] - b[0])[0];
-    if (hit[0] < 40) { score++; g.score(score); pop(g, hit[1].x, hit[1].y, '찰싹!'); g.fx('ok'); buzz(25); born(hit[1]); }
-    else if (p[0] > 118 && p[0] < 242 && p[1] > 290 && p[1] < 412) { score = Math.max(0, score - 2); g.score(score); pop(g, 180, 300, '아야! -2', false); g.fx('bad'); buzz(150); sleeper.innerHTML = who(g.ch, 'lose'); g.at(.5, () => sleeper.innerHTML = who(g.ch)); }
+    if (hit[0] < 40) { score++; g.score(score); pop(g, hit[1].x, hit[1].y, T('찰싹!', 'Swat!')); g.fx('ok'); buzz(25); born(hit[1]); }
+    else if (p[0] > 118 && p[0] < 242 && p[1] > 290 && p[1] < 412) { score = Math.max(0, score - 2); g.score(score); pop(g, 180, 300, T('아야! -2', 'Ouch! -2'), false); g.fx('bad'); buzz(150); sleeper.innerHTML = who(g.ch, 'lose'); g.at(.5, () => sleeper.innerHTML = who(g.ch)); }
     else { const n = el(g, `<circle r="22" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>`); put(n, ...p); g.at(.15, () => n.remove()); }
   });
   g.loop(t => all.forEach(m => {
@@ -78,10 +78,10 @@ const elev = g => {
   const H = 26, yOf = f => 482 - f * H;
   let s = `<rect width="360" height="520" fill="#f7b267"/><rect x="112" y="${yOf(16)}" width="120" height="${H * 16 + 12}" fill="#4a5168" ${S3}/>`;
   for (let f = 1; f <= 15; f++) s += `<path d="M112 ${yOf(f) + H / 2}h120" stroke="#69718c" stroke-width="2"/>${txt(92, yOf(f) + 8, f, 18)}`;
-  bg(g, s + `<rect x="250" y="60" width="98" height="118" rx="12" fill="${INK}"/>${txt(299, 88, '내릴 층', 18, '#fff')}`);
+  bg(g, s + `<rect x="250" y="60" width="98" height="118" rx="12" fill="${INK}"/>${txt(299, 88, T('내릴 층', 'Go to'), 18, '#fff')}`);
   const goal = el(g, ''), mark = el(g, `<path d="M112 -13h120v26h-120z" fill="#ffd23f"/><path d="M240 0l16-10v20z" fill="#e8404a"/>`);
   const cab = el(g, `<path d="M-54-22h108v44h-108z" fill="#dfe8ee" ${S3}/><path d="M0-22v44" stroke="${INK}" stroke-width="2"/><g transform="translate(-20 -21) scale(.4)">${who(g.ch)}</g>`);
-  const say = el(g, txt(299, 240, '톡 쳐서', 20) + txt(299, 266, '멈춰요', 20));
+  const say = el(g, txt(299, 240, T('톡 쳐서', 'Tap to'), 20) + txt(299, 266, T('멈춰요', 'stop'), 20));
   let round = -1, total = 0, target, base, dir, speed, t0, stopped = true, f = 1;
   const next = () => {
     if (++round >= 4) return g.done();
@@ -92,7 +92,7 @@ const elev = g => {
   down(g, () => {
     if (stopped) return; stopped = true;
     const d = Math.abs(f - target), pts = Math.max(0, Math.round(100 - d * 22)); total += pts; g.score(total);
-    pop(g, 172, yOf(f), pts > 94 ? '딱!' : pts > 60 ? '아깝다' : '여긴 어디', pts > 60); g.fx(pts > 60 ? 'ok' : 'bad'); buzz(40);
+    pop(g, 172, yOf(f), pts > 94 ? T('딱!', 'Perfect!') : pts > 60 ? T('아깝다', 'So close') : T('여긴 어디', 'Where am I'), pts > 60); g.fx(pts > 60 ? 'ok' : 'bad'); buzz(40);
     say.innerHTML = txt(299, 250, '+' + pts, 32); g.at(.75, next);
   });
   g.loop(t => { if (!stopped) { const u = (base + (t - t0) * speed) % 28; f = 1 + (u < 14 ? u : 28 - u); } put(cab, 172, yOf(f)); });
@@ -115,10 +115,10 @@ const stack = g => {
       if (!fall.miss && fall.y >= land) {
         const d = fall.x - top;
         if (Math.abs(d) < W * .56) {
-          const good = Math.abs(d) < 9; score += good ? 15 : 10; g.score(score); pop(g, 180, land - 30, good ? '칼각! +15' : '+10'); g.fx('ok'); buzz(20);
+          const good = Math.abs(d) < 9; score += good ? 15 : 10; g.score(score); pop(g, 180, land - 30, good ? T('칼각! +15', 'Perfect! +15') : '+10'); g.fx('ok'); buzz(20);
           if (good) fall.x = top; put(fall.n, fall.x, 432 - n * HH); piled.push(fall.n); top = fall.x; n++; fall = null; wait = t + .1; arm.style.display = ''; ready(); return;
         }
-        fall.miss = Math.sign(d) || 1; g.fx('bad'); buzz(150); pop(g, 180, land - 30, '와르르', false);
+        fall.miss = Math.sign(d) || 1; g.fx('bad'); buzz(150); pop(g, 180, land - 30, T('와르르', 'Crash!'), false);
       }
       if (fall.miss) fall.x += fall.miss * 260 * dt;
       put(fall.n, fall.x, fall.y - cam, fall.miss ? `rotate(${(fall.y - land) * fall.miss})` : '');
@@ -134,7 +134,7 @@ const stack = g => {
 const dust = g => {
   bg(g, `<rect width="360" height="520" fill="#8fd6ff"/><circle cx="300" cy="66" r="34" fill="#fff1b8"/><path d="M0 390h360v130H0z" fill="#f2977f" ${S3}/><path d="M0 376h360v22H0z" fill="#fff" ${S3}/>`);
   const puffs = el(g, ''), quilt = el(g, ''), hero = el(g, who(g.ch)); 
-  const stuff = ['양말', '리모컨', '오백 원', '삼겹살', '고지서', '옆집 고양이', '작년의 나'];
+  const stuff = T(['양말', '리모컨', '오백 원', '삼겹살', '고지서', '옆집 고양이', '작년의 나'], ['A sock', 'The remote', 'Loose change', 'Pork belly', 'Unpaid bills', 'Not my cat', 'Last year’s me']);
   let n = 0, last = null, dirn = 0, far = 0, sway = 0, target = 0, down1 = false;
   const shake = p => {
     n++; g.score(n); if (n % 3 === 0) g.fx('whoosh'); buzz(8);
@@ -161,17 +161,17 @@ const dust = g => {
 const bell = g => {
   bg(g, `<rect width="360" height="520" fill="#d9ccff"/><path d="M0 478h360v42H0z" fill="#8a78c9" ${S3}/>`);
   const C = ['#e8404a', '#2b7de0', '#f0a500', '#1f9d6b'], face4 = [2, 5, 6, 4], doors = [], rect = i => [22 + (i % 2) * 166, 62 + Math.floor(i / 2) * 208];
-  for (let i = 0; i < 4; i++) { const [x, y] = rect(i); const n = el(g, `<path d="M0 0h150v192H0z" fill="${C[i]}" ${S3}/><path d="M14 14h122v74H14zM14 102h122v76H14z" fill="#fff" opacity=".18"/><circle cx="128" cy="98" r="8" fill="#ffd23f" ${S3}/>${txt(75, 58, (i < 2 ? 200 : 100) + 1 + i % 2 + '호', 26, '#fff')}`); put(n, x, y); const o = el(g, `<path d="M0 0h150v192H0z" fill="#fff1b8" ${S3}/><g transform="translate(18 58) scale(1.14)">${who(face4[i], 'win')}</g>`); put(o, x, y); o.style.display = 'none'; doors.push(o); }
+  for (let i = 0; i < 4; i++) { const [x, y] = rect(i); const n = el(g, `<path d="M0 0h150v192H0z" fill="${C[i]}" ${S3}/><path d="M14 14h122v74H14zM14 102h122v76H14z" fill="#fff" opacity=".18"/><circle cx="128" cy="98" r="8" fill="#ffd23f" ${S3}/>${txt(75, 58, (i < 2 ? 200 : 100) + 1 + i % 2 + T('호', ''), 26, '#fff')}`); put(n, x, y); const o = el(g, `<path d="M0 0h150v192H0z" fill="#fff1b8" ${S3}/><g transform="translate(18 58) scale(1.14)">${who(face4[i], 'win')}</g>`); put(o, x, y); o.style.display = 'none'; doors.push(o); }
   const say = el(g, ''), tell = s => say.innerHTML = txt(180, 42, s, 27);
   let seq = [], len = 3, at = 0, open = false, total = 0, turn = 0;
   const flash = (i, ms) => { doors[i].style.display = ''; Sound.fx.door(i); g.at(ms, () => doors[i].style.display = 'none'); };
-  const show = () => { open = false; tell('잘 보세요'); const my = ++turn, gap = Math.max(.3, .52 - len * .03); seq.forEach((d, k) => g.at(.35 + k * gap, () => my === turn && flash(d, gap * .65))); g.at(.35 + seq.length * gap, () => { if (my === turn) { open = true; at = 0; tell('똑같이 눌러요!'); } }); };
+  const show = () => { open = false; tell(T('잘 보세요', 'Watch closely')); const my = ++turn, gap = Math.max(.3, .52 - len * .03); seq.forEach((d, k) => g.at(.35 + k * gap, () => my === turn && flash(d, gap * .65))); g.at(.35 + seq.length * gap, () => { if (my === turn) { open = true; at = 0; tell(T('똑같이 눌러요!', 'Your turn, same order!')); } }); };
   const make = () => { seq = Array.from({ length: len }, () => Math.floor(g.rng() * 4)); show(); };
   make();
   down(g, p => {
     if (!open) return; const i = [0, 1, 2, 3].find(i => { const [x, y] = rect(i); return p[0] > x && p[0] < x + 150 && p[1] > y && p[1] < y + 192; }); if (i == null) return;
-    if (i === seq[at]) { total++; g.score(total); flash(i, .16); if (++at === seq.length) { open = false; tell('딩동댕!'); g.fx('ok'); len++; g.at(.4, make); } }
-    else { open = false; tell('그 집 아니에요'); g.fx('bad'); buzz(150); g.at(.6, show); }
+    if (i === seq[at]) { total++; g.score(total); flash(i, .16); if (++at === seq.length) { open = false; tell(T('딩동댕!', 'Ding dong!')); g.fx('ok'); len++; g.at(.4, make); } }
+    else { open = false; tell(T('그 집 아니에요', 'Wrong door')); g.fx('bad'); buzz(150); g.at(.6, show); }
   });
 };
 
@@ -192,15 +192,15 @@ const code = g => {
   down(g, p => {
     if (g.t() < stun) return; const k = order.findIndex((v, k) => { const [x, y] = cell(k); return v !== null && p[0] > x - 3 && p[0] < x + 77 && p[1] > y - 4 && p[1] < y + 84; }); if (k < 0) return;
     const r = keys.querySelector(`#k${order[k]} rect`), good = order[k] === want[at]; r.setAttribute('fill', good ? '#ffd23f' : '#ff4d5e'); g.at(.13, () => r.setAttribute('fill', '#fff'));
-    if (good) { total++; g.fx('tap'); if (++at === 4) { total += 2; pop(g, 180, 110, '철컥! +2'); g.fx('ok'); g.at(.18, next); stun = g.t() + .18; } g.score(total); draw(); }
-    else { g.fx('bad'); buzz(120); stun = g.t() + .45; pop(g, 180, 110, '삐빅', false); }
+    if (good) { total++; g.fx('tap'); if (++at === 4) { total += 2; pop(g, 180, 110, T('철컥! +2', 'Click! +2')); g.fx('ok'); g.at(.18, next); stun = g.t() + .18; } g.score(total); draw(); }
+    else { g.fx('bad'); buzz(120); stun = g.t() + .45; pop(g, 180, 110, T('삐빅', 'Beep!'), false); }
   });
 };
 
 const sneak = g => {
   const hall = el(g, ''); hall.innerHTML = `<rect width="360" height="520" fill="#2d2b55"/><path d="M0 400h360v120H0z" fill="#4c4a86"/><path d="M0 400h360" ${S3}/>`;
-  const wall = el(g, Array.from({ length: 8 }, (_, i) => `<g transform="translate(${i * 130} 0)"><path d="M20 250h66v150H20z" fill="${['#e8404a', '#2b7de0'][i % 2]}" ${S3}/><circle cx="76" cy="330" r="4" fill="#ffd23f"/>${txt(53, 285, 101 + i % 2 + '호', 18, '#fff')}</g>`).join(''));
-  bg(g, `<path d="M90 36h180v150H90z" fill="#ffe08a" ${S3}/><path d="M76 24h208v16H76z" fill="#e8404a" ${S3}/>${txt(180, 212, '경비실', 24, '#fff')}`);
+  const wall = el(g, Array.from({ length: 8 }, (_, i) => `<g transform="translate(${i * 130} 0)"><path d="M20 250h66v150H20z" fill="${['#e8404a', '#2b7de0'][i % 2]}" ${S3}/><circle cx="76" cy="330" r="4" fill="#ffd23f"/>${txt(53, 285, 101 + i % 2 + T('호', ''), 18, '#fff')}</g>`).join(''));
+  bg(g, `<path d="M90 36h180v150H90z" fill="#ffe08a" ${S3}/><path d="M76 24h208v16H76z" fill="#e8404a" ${S3}/>${txt(180, 212, T('경비실', 'Guard'), 24, '#fff')}`);
   const guard = el(g, ''), beam = el(g, `<path d="M120 186h120l120 334H0z" fill="#fff1b8" opacity=".35"/>`), hero = el(g, who(g.ch)), say = el(g, '');
   const cap = (eyes) => `<path d="M130 186q0-30 50-30t50 30z" fill="#2b66b8" ${S3}/><circle cx="180" cy="122" r="42" fill="#ffd9b8" ${S3}/><path d="M136 106q4-42 44-42t44 42z" fill="#2b66b8" ${S3}/><path d="M130 106h100v9H130z" fill="${INK}"/>${eyes === 0 ? `<path d="M156 128q6 6 12 0M192 128q6 6 12 0" fill="none" ${S3}/><text x="222" y="78" font-size="24" fill="${INK}">z</text><text x="238" y="60" font-size="17" fill="${INK}">z</text>` : eyes === 1 ? `<path d="M154 128h16M190 128h16" ${S3}/>${txt(238, 84, '?', 34)}` : `<circle cx="163" cy="128" r="10" fill="#fff" ${S3}/><circle cx="197" cy="128" r="10" fill="#fff" ${S3}/><circle cx="163" cy="130" r="4" fill="${INK}"/><circle cx="197" cy="130" r="4" fill="${INK}"/>`}<path d="M166 148q14-9 28 0t-14 4-14-4" fill="${INK}"/>`;
   const plan = []; let t = .9 + g.rng(); while (t < 30) { const warn = .32 + g.rng() * .4, look = .7 + g.rng() * 1.1; plan.push([t, t + warn, t + warn + look]); t += warn + look + .8 + g.rng() * 1.9; }
@@ -210,24 +210,24 @@ const sneak = g => {
     const p = plan.find(p => t < p[2]), s = t < p[0] ? 0 : t < p[1] ? 1 : 2;
     if (s !== state) { state = s; guard.innerHTML = cap(s); beam.style.display = s === 2 ? '' : 'none'; if (s === 1) g.fx('tap'); }
     if (held && t > caught && g.live()) {
-      if (s === 2 && t > p[1] + .16) { dist = Math.max(0, dist - 12); caught = t + 1; g.score(Math.round(dist)); g.fx('bad'); buzz(200); pop(g, 180, 330, '거기 누구요!', false); hero.innerHTML = who(g.ch, 'lose'); g.at(1, () => hero.innerHTML = who(g.ch)); }
+      if (s === 2 && t > p[1] + .16) { dist = Math.max(0, dist - 12); caught = t + 1; g.score(Math.round(dist)); g.fx('bad'); buzz(200); pop(g, 180, 330, T('거기 누구요!', 'Who goes there!'), false); hero.innerHTML = who(g.ch, 'lose'); g.at(1, () => hero.innerHTML = who(g.ch)); }
       else if (s !== 2) { dist += 9 * dt; walk += dt; g.score(Math.round(dist)); }
     }
     put(hero, 130, 352 - Math.abs(Math.sin(walk * 11)) * 13, `rotate(${Math.sin(walk * 11) * 6} 50 90)`);
     put(wall, -((dist * 16) % 260) - 130, 0);
-    say.innerHTML = txt(180, 496, t < caught ? '들켰다! -12m' : held ? '살금살금…' : '꾹 누르면 걸어요', 24, '#fff');
+    say.innerHTML = txt(180, 496, t < caught ? T('들켰다! -12m', 'Busted! -12m') : held ? T('살금살금…', 'Tiptoe…') : T('꾹 누르면 걸어요', 'Hold to walk'), 24, '#fff');
   });
 };
 
-const P = v => v + '점';
+const P = v => v + T('점', ' pts');
 return [
-  { name: '분리수거 대란', order: '맞는 통으로 휙!', how: '물건을 왼쪽, 오른쪽, 아래로 밀어 버려요. 틀리면 1점 깎여요.', dur: 14, bot: 17, unit: v => v + '개', start: trash },
-  { name: '모기와의 전쟁', order: '얼굴 말고 모기만!', how: '모기를 톡 쳐요. 자는 얼굴을 때리면 2점 깎여요.', dur: 14, bot: 18, unit: v => v + '마리', start: mosq },
-  { name: '몇 층 가세요', order: '딱 맞춰 세워!', how: '노란 층에 왔을 때 화면을 쳐요. 네 번, 점점 빨라져요.', dur: 16, bot: 285, unit: P, start: elev },
-  { name: '택배 탑 쌓기', order: '흔들려도 쌓아!', how: '화면을 치면 상자가 떨어져요. 빗나가면 위의 두 개가 무너져요.', dur: 16, bot: 110, unit: P, start: stack },
-  { name: '이불 털기', order: '미친 듯이 털어!', how: '손가락을 대고 위아래로 빠르게 흔들어요.', dur: 10, bot: 48, unit: v => v + '번', start: dust },
-  { name: '초인종 기억력', order: '열린 순서대로!', how: '문이 열린 순서를 외웠다가 똑같이 눌러요. 갈수록 길어져요.', dur: 20, bot: 15, unit: v => v + '집', start: bell },
-  { name: '비밀번호가 뭐였지', order: '숫자가 도망간다!', how: '위에 나온 번호를 눌러요. 문이 열릴 때마다 숫자 자리가 바뀌어요.', dur: 15, bot: 23, unit: P, start: code },
-  { name: '살금살금 귀가', order: '들키지 마!', how: '꾹 누르면 걷고 떼면 멈춰요. 경비 아저씨가 눈을 뜨면 멈춰야 해요.', dur: 16, bot: 62, unit: v => v + 'm', start: sneak }
+  { get name() { return T('분리수거 대란', 'Trash Panic'); }, get order() { return T('맞는 통으로 휙!', 'Flick it to the right bin!'); }, get how() { return T('물건을 왼쪽, 오른쪽, 아래로 밀어 버려요. 틀리면 1점 깎여요.', 'Flick each item left, right or down. A wrong bin costs 1 point.'); }, dur: 14, bot: 17, unit: v => v + T('개', ' sorted'), start: trash },
+  { get name() { return T('모기와의 전쟁', 'Mosquito War'); }, get order() { return T('얼굴 말고 모기만!', 'Bugs only, not the face!'); }, get how() { return T('모기를 톡 쳐요. 자는 얼굴을 때리면 2점 깎여요.', 'Tap the mosquitoes. Slapping the sleeping face costs 2 points.'); }, dur: 14, bot: 18, unit: v => v + T('마리', ' swatted'), start: mosq },
+  { get name() { return T('몇 층 가세요', 'Which Floor?'); }, get order() { return T('딱 맞춰 세워!', 'Stop it right there!'); }, get how() { return T('노란 층에 왔을 때 화면을 쳐요. 네 번, 점점 빨라져요.', 'Tap when you reach the yellow floor. Four tries, faster each time.'); }, dur: 16, bot: 285, unit: P, start: elev },
+  { get name() { return T('택배 탑 쌓기', 'Parcel Tower'); }, get order() { return T('흔들려도 쌓아!', 'Stack it anyway!'); }, get how() { return T('화면을 치면 상자가 떨어져요. 빗나가면 위의 두 개가 무너져요.', 'Tap to drop a box. Miss, and the top two fall off.'); }, dur: 16, bot: 110, unit: P, start: stack },
+  { get name() { return T('이불 털기', 'Blanket Shake'); }, get order() { return T('미친 듯이 털어!', 'Shake it like mad!'); }, get how() { return T('손가락을 대고 위아래로 빠르게 흔들어요.', 'Keep your finger down and rub up and down, fast.'); }, dur: 10, bot: 48, unit: v => v + T('번', ' shakes'), start: dust },
+  { get name() { return T('초인종 기억력', 'Doorbell Memory'); }, get order() { return T('열린 순서대로!', 'Same order!'); }, get how() { return T('문이 열린 순서를 외웠다가 똑같이 눌러요. 갈수록 길어져요.', 'Remember which doors open, then tap them in that order. It keeps getting longer.'); }, dur: 20, bot: 15, unit: v => v + T('집', ' doors'), start: bell },
+  { get name() { return T('비밀번호가 뭐였지', 'What Was the Code?'); }, get order() { return T('숫자가 도망간다!', 'The numbers moved!'); }, get how() { return T('위에 나온 번호를 눌러요. 문이 열릴 때마다 숫자 자리가 바뀌어요.', 'Type the code at the top. The keys shuffle every time the door opens.'); }, dur: 15, bot: 23, unit: P, start: code },
+  { get name() { return T('살금살금 귀가', 'Sneaking Home'); }, get order() { return T('들키지 마!', 'Don’t get caught!'); }, get how() { return T('꾹 누르면 걷고 떼면 멈춰요. 경비 아저씨가 눈을 뜨면 멈춰야 해요.', 'Hold to walk, let go to stop. Freeze when the guard opens his eyes.'); }, dur: 16, bot: 62, unit: v => v + 'm', start: sneak }
 ];
 })();
