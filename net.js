@@ -77,7 +77,7 @@ window.openRoom = (code, me, onMsg, onChange) => {
     if (seen[m.from] >= m.n) return;
     seen[m.from] = m.n; onMsg(m);
   };
-  const links = BROKERS.map(u => new Link(u, 'yadan-bansanghoe/v3/' + code, take, () => onChange(links.some(l => l.up))));
+  const links = BROKERS.map(u => new Link(u, 'yadan-bansanghoe/v4/' + code, take, () => onChange(links.some(l => l.up))));
   return {
     send(m) { n = Math.max(n + 1, Date.now()); const t = JSON.stringify({ ...m, from: me, n }); links.forEach(l => l.send(t)); },
     wake() { links.forEach(l => { if (!l.up) { l.wait = 1000; l.open(); } }); },
